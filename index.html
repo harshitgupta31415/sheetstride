@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#180709"><title>Sheetstride · Excel tables · Bloodstride Labs</title>
+<meta name="description" content="Turn tab-separated rows into an Excel workbook with filters, frozen headers and typed numbers."><base href="./">
+<link rel="icon" href="./mark.svg"><link rel="stylesheet" href="./lab.css">
+<script defer src="./github-stars.js"></script><script defer src="./volume.js"></script>
+<script type="module" src="./demo.mjs"></script>
+<link rel="stylesheet" href="./family.css"><script defer src="./family.js"></script>
+</head><body class="library">
+<div class="family" role="navigation" aria-label="Bloodstride projects">
+<a href="https://bloodstride-labs.vercel.app/"><svg aria-hidden="true" viewBox="0 0 20 26"><path fill="#ff4d37" d="M10 0C8 6 1 11 1 17a9 9 0 0018 0C19 11 12 6 10 0Z"/><path fill="#8a0c1c" d="M10 9v15c9-2 8-8 0-15Z"/></svg>Bloodstride Labs</a>
+<a href="https://bloodstride-labs.vercel.app/#measurements">Compare</a><a href="https://bloodstride-labs.vercel.app/contribute">Contribute</a>
+<select aria-label="Switch project"><option value="https://bloodstride-labs.vercel.app/#projects">All projects</option><option value="https://maskstride.vercel.app/" >Maskstride</option><option value="https://framegate.vercel.app/" >Framegate</option><option value="https://windowjoin.vercel.app/" >Windowjoin</option><option value="https://pulse-asgi.vercel.app/" >Pulse ASGI</option><option value="https://bloodstride-labs.vercel.app/runmask" >Runmask</option><option value="https://bloodstride-labs.vercel.app/peakstride" >Peakstride</option><option value="https://bloodstride-labs.vercel.app/bloodframe">Bloodframe</option><option value="https://bloodstride-labs.vercel.app/sheetstride" selected>Sheetstride</option><option value="https://bloodstride-labs.vercel.app/docstride">Docstride</option><option value="https://bloodstride-labs.vercel.app/pagestride">Pagestride</option><option value="https://bloodstride-labs.vercel.app/mathstride">Mathstride</option></select></div>
+<header><a href="#demo">Try it</a><a href="#guide">Format</a><a href="#install">Setup</a><a class="github-star" data-star-repo="Bloodstride-Labs/sheetstride" href="https://github.com/Bloodstride-Labs/sheetstride" aria-label="Star sheetstride on GitHub" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.9L12 18l-6.2 3.1L7 14.2 2 9.3l6.9-1Z"/></svg>Star<small class="star-extra">on GitHub</small><span class="star-count" hidden></span></a></header>
+<main>
+<div class="hero3"><div><div class="eyeline">Excel tables · Blood + WebAssembly</div>
+<h1>Sheetstride</h1><p>Turn tab-separated rows into an Excel workbook with filters, frozen headers and typed numbers.</p>
+<a class="primary" href="#demo">Try the example ↓</a><a href="https://github.com/Bloodstride-Labs/sheetstride#readme">Read the API ↗</a></div>
+<figure><canvas id="volume" tabindex="0" width="675" height="600" role="img" aria-label="Abstract animated red light waves"></canvas><button id="rotate" type="button">Pause motion</button></figure></div>
+<div class="features"><article><span class="eyeline">01</span><h3>Freeze the header</h3><p>Scroll through rows while keeping field names visible.</p></article><article><span class="eyeline">02</span><h3>Filter the table</h3><p>DataTable includes column filters and banded rows.</p></article><article><span class="eyeline">03</span><h3>Preserve identifiers</h3><p>Leading zeros and formula-like strings stay text.</p></article></div>
+<h2 id="demo">Create a file</h2>
+<section class="quick"><p>Use tabs between cells and a newline between rows. Paste from a spreadsheet or use Insert tab. The demo runs locally in this browser.</p>
+<label for="input">Document source</label>
+<textarea spellcheck="false" id="input" rows="7">Item	Units	Price
+Tea	12	4.50
+Coffee	8	7.25
+Cocoa	5	6</textarea>
+<div class="actions"><button type="button" id="run" disabled>Download .xlsx</button><button type="button" id="tab">Insert tab</button><button id="reset" type="button">Reset example</button></div>
+<p id="status" role="status">Loading module…</p><div id="preview" class="scroll"></div></section>
+<section class="quick" id="guide"><h2>Input format</h2><p>One sheet named Data. The first row supplies 1 to 26 unique headers. Avoid leading and trailing spaces. Use up to 10,000 equal-width data rows. A cell holds at most 32,767 UTF-8 bytes. Header names are limited to 255 bytes and checked for ASCII case collisions.</p>
+<p>Write-only export. The maximum input size is 1 MiB. Existing files cannot be opened here.</p></section>
+<section class="quick" id="install"><h2>Run locally</h2>
+<pre><code>git clone https://github.com/Bloodstride-Labs/sheetstride.git
+cd sheetstride
+node tests/check.mjs
+python -m http.server 8000 --bind 127.0.0.1 --directory web</code></pre>
+<p>Open localhost on port 8000. In the browser console, try</p>
+<pre><code>const {createSheetstride} = await import('./sheetstride.mjs')
+const lib = await createSheetstride()
+const file = lib.write(&quot;Item\tUnits\tPrice\nTea\t12\t4.50\nCoffee\t8\t7.25\nCocoa\t5\t6&quot;)</code></pre></section>
+<footer><a href="https://github.com/Bloodstride-Labs/sheetstride/discussions">Discussions ↗</a><a href="https://bloodstride-labs.vercel.app/contribute?project=sheetstride">Start contributing →</a></footer>
+</main></body></html>
