@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Design an Excel export · Sheetstride · Bloodstride Labs</title>
+<meta name="description" content="Choose the columns and sort order for a filtered Excel table. Preview the data and keep a JSON copy of your selection."><meta name="theme-color" content="#15080b">
+<link rel="stylesheet" href="./lab.css"><script type="module" src="./app.mjs"></script></head>
+<body>
+<header><a class="brand" href="../">Sheetstride</a>
+<nav><a href="https://bloodstride-labs.vercel.app/docs/sheetstride/">Guide</a><a href="https://github.com/Bloodstride-Labs/sheetstride">GitHub ↗</a></nav></header>
+<main>
+<div class="hero"><div class="tag">Bloodstride Labs / Sheetstride</div><h1>Design an Excel export</h1><p>Choose the columns and sort order for a filtered Excel table. Preview the data and keep a JSON copy of your selection.</p><div aria-hidden="true" class="orbit"><i style="--i:-11"></i><i style="--i:-10"></i><i style="--i:-9"></i><i style="--i:-8"></i><i style="--i:-7"></i><i style="--i:-6"></i><i style="--i:-5"></i><i style="--i:-4"></i><i style="--i:-3"></i><i style="--i:-2"></i><i style="--i:-1"></i><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i><i style="--i:9"></i><i style="--i:10"></i><i style="--i:11"></i></div></div>
+<div class="grid">
+<section><div class="bar"><h2>Input</h2><button class="quiet" id="reset">Reset sample</button></div>
+<p class="hint">Use a JSON array with consistent fields. Select fields by name, one per line. Use up to 26 columns. Short decimals become numbers. Leading-zero IDs remain text.</p>
+<div id="inputs"></div><div class="tools"><button class="primary" id="run">Build workbook</button><button id="stop" hidden>Cancel</button></div></section>
+<section><div class="bar"><h2>Results</h2><span class="tag">Sheetstride</span></div>
+<p role="status" id="status">Loading sample…</p>
+<div id="output" hidden><div class="metrics" id="metrics"></div>
+<canvas id="visual" aria-label="Result visualization" hidden></canvas>
+<div id="table" tabindex="0" aria-label="Result preview"></div><pre id="raw"></pre><div class="tools" id="downloads"></div></div>
+</section></div>
+</main>
+<footer><span>Local processing · No upload</span><a href="https://bloodstride-labs.vercel.app/#projects">All projects</a><a href="https://bloodstride-labs.vercel.app/contribute/?project=sheetstride">Contribute →</a></footer>
+</body></html>
