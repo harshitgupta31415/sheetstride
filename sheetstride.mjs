@@ -33,5 +33,36 @@ export async function createSheetstride(source = new URL('./sheetstride.wasm', i
       } finally { e.blood_free(output,length) }
     } finally { e.blood_free(ptr,size) }
   }
-  return {write}
+
+  function workbook(sheets){
+    if(!Array.isArray(sheets)||!sheets.length||sheets.length>32)throw RangeError('Expected 1 to 32 worksheets')
+    const bytes=new Uint8Array(1048576),encoder=new TextEncoder()
+    let size=0
+    function put(block){
+      if(size+block.length>bytes.length)throw RangeError('Workbook input exceeds 1 MiB')
+      bytes.set(block,size)
+      size+=block.length
+    }
+    for(const {name,text,types=new Uint8Array()} of sheets){
+      if(typeof name!=='string'||!name.length||name.length>31||!/^[ -~]+$/.test(name)||
+         typeof text!=='string'||text.length>1048576||!text.isWellFormed()||text.includes('\0')||
+         !(types instanceof Uint8Array)||types.length>26)throw TypeError('Invalid worksheet')
+      put([name.length]);put(encoder.encode(name));put([types.length]);put(types)
+      put(encoder.encode(text));put([0])
+    }
+    const p=e.blood_alloc(size,16)
+    if(!p)throw RangeError('Insufficient memory')
+    try{
+      new Uint8Array(e.memory.buffer,p,size).set(bytes.subarray(0,size))
+      const length=e.ss_book(p,size,p,0)
+      if(length<=0)throw RangeError('Check sheet names, column types and table dimensions')
+      const out=e.blood_alloc(length,16)
+      if(!out)throw RangeError('Insufficient memory')
+      try{
+        if(e.ss_book(p,size,out,length)!==length)throw Error('Workbook encoding failed')
+        return new Uint8Array(e.memory.buffer,out,length).slice()
+      }finally{e.blood_free(out,length)}
+    }finally{e.blood_free(p,size)}
+  }
+  return {write,workbook}
 }
