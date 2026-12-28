@@ -38,6 +38,40 @@ export function processData(api,input){
     })
     return {name:input.name,text:[header,...data].map(row=>row.join('\t')).join('\n'),types:modes}
   }
+
+  // Generated sheet names are independent of untrusted values in the grouping column.
+  if(input?.partition!==undefined){
+    const {groups,partition,types}=input
+    if(!Array.isArray(groups)||!groups.length||groups.length>100000||input.sheets!==undefined||
+       !partition||typeof partition.by!=='string'||!partition.by)
+      throw TypeError('Expected records and a partition field')
+    const {by,rowsPerSheet=10000}=partition
+    if(!Number.isInteger(rowsPerSheet)||rowsPerSheet<1||rowsPerSheet>10000)
+      throw RangeError('Invalid worksheet row limit')
+    const keys=Object.keys(groups[0]??{})
+    const buckets=new Map()
+    let required=0
+    for(const [i,row] of groups.entries()){
+      if(!row||typeof row!=='object'||Array.isArray(row)||Object.keys(row).length!==keys.length||
+         !keys.every(k=>Object.hasOwn(row,k))||!Object.hasOwn(row,by)||typeof row[by]!=='string'||!row[by])
+        throw TypeError('Check partition and schema at row '+(i+1))
+      const key=row[by]
+      if(!buckets.has(key))buckets.set(key,[])
+      const batch=buckets.get(key)
+      if(batch.length%rowsPerSheet===0&&++required>31)throw RangeError('Partition exceeds 31 data sheets')
+      batch.push(row)
+    }
+    const summary=[],sheets=[]
+    for(const [value,items] of buckets){
+      for(let start=0;start<items.length;start+=rowsPerSheet){
+        const name='Part '+(sheets.length+1),rows=items.slice(start,start+rowsPerSheet)
+        summary.push({value,sheet:name,rows:rows.length})
+        const ordered=rows.map(row=>Object.fromEntries(keys.map(k=>[k,row[k]])))
+        sheets.push({name,groups:ordered,types})
+      }
+    }
+    input={sheets:[{name:'Index',groups:summary,types:{value:'text',rows:'integer'}},...sheets]}
+  }
   if(input?.sheets!==undefined){
     if(!Array.isArray(input.sheets)||input.sheets.length>32)throw RangeError('Expected up to 32 sheets')
     let size=0
