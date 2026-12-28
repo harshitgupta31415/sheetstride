@@ -1,5 +1,33 @@
 export function processData(api,input){
-  function format(input,multi){
+  // Select before cell conversion. An omitted field never reaches the writer.
+  function selectFields(source){
+    if(source?.fields===undefined)return source
+    const {fields,groups}=source
+    if(!Array.isArray(fields)||!fields.length||fields.length>26||
+       !Array.isArray(groups)||groups.length>10000)throw RangeError('Invalid report field list or row count')
+    const used=new Set()
+    const plan=Array.from(fields,spec=>{
+      if(!spec||typeof spec!=='object'||Array.isArray(spec))throw TypeError('Expected field descriptors')
+      const {key,label=key,optional=false}=spec
+      if(typeof key!=='string'||!key||typeof label!=='string'||!label||label!==label.trim()||
+        typeof optional!=='boolean'||used.has(label.toLowerCase())||
+        /^(0|[1-9][0-9]*)$/.test(label)&&Number(label)<4294967295)
+        throw TypeError('Use distinct nonnumeric output names and explicit source keys')
+      used.add(label.toLowerCase())
+      return {key,label,optional}
+    })
+    const output=Array.from(groups,(row,i)=>{
+      if(!row||typeof row!=='object'||Array.isArray(row))throw TypeError('Invalid source record '+(i+1))
+      return Object.fromEntries(plan.map(({key,label,optional})=>{
+        if(Object.hasOwn(row,key))return [label,row[key]]
+        if(optional)return [label,null]
+        throw Error('Missing '+key+' at record '+(i+1))
+      }))
+    })
+    return {...source,groups:output,columns:plan.map(x=>x.label)}
+  }
+  function format(original,multi){
+    const input=selectFields(original)
     const rows=Array.isArray(input)?input:input?.groups
     const record=r=>r!==null&&typeof r==='object'&&!Array.isArray(r)
     const empty=multi&&Array.isArray(rows)&&!rows.length
@@ -40,7 +68,9 @@ export function processData(api,input){
   }
 
   // Generated sheet names are independent of untrusted values in the grouping column.
+  if(input?.sheets!==undefined&&input.fields!==undefined)throw Error('Supply fields on each sheet')
   if(input?.partition!==undefined){
+    input=selectFields(input)
     const {groups,partition,types}=input
     if(!Array.isArray(groups)||!groups.length||groups.length>100000||input.sheets!==undefined||
        !partition||typeof partition.by!=='string'||!partition.by)
