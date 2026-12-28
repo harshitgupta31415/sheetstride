@@ -1,4 +1,37 @@
 export function processData(api,input){
+  // Opt-in grouped report. Preserve exact integer totals and group order.
+  if(input?.groupBy!==undefined){
+    const {groupBy,sum,groups,fields}=input
+    if(typeof groupBy!=='string'||!groupBy||typeof sum!=='string'||!sum||sum===groupBy||
+       !Array.isArray(groups)||!groups.length||groups.length>10000||
+       ['panels','sections','partition','sheets'].some(key=>Object.hasOwn(input,key)))
+      throw TypeError('Supply one record array, a groupBy key and a distinct sum key')
+    const buckets=new Map()
+    for(const [i,row] of groups.entries()){
+      if(!row||typeof row!=='object'||Array.isArray(row)||!Object.hasOwn(row,groupBy)||
+        !Object.hasOwn(row,sum)||typeof row[groupBy]!=='string'||!row[groupBy].trim()||
+        /[\x00-\x1f]/.test(row[groupBy]))throw TypeError('Invalid group at record '+(i+1))
+      const label=row[groupBy],value=row[sum]
+      if(!buckets.has(label)){
+        if(buckets.size>=31)throw RangeError('Too many report groups')
+        buckets.set(label,{rows:[],count:0,total:0n})
+      }
+      const bucket=buckets.get(label)
+      bucket.rows.push(row)
+      if(value===null)continue
+      if(!Number.isSafeInteger(value)&&!(typeof value==='string'&&/^(0|-?[1-9][0-9]{0,29})$/.test(value)))
+        throw TypeError('Expected an exact integer or null at record '+(i+1))
+      bucket.total+=BigInt(value)
+      bucket.count++
+    }
+    const summary=[],details=[]
+    for(const [group,{rows,count,total}] of buckets){
+      const part='Group '+(details.length+1)
+      summary.push({part,group,rows:rows.length,count,total:count?String(total):null})
+      details.push({name:part,groups:rows,fields,types:input.types})
+    }
+    input={sheets:[{name:'Summary',groups:summary,types:{part:'text',group:'text',total:'text'}},...details]}
+  }
   // Select before cell conversion. An omitted field never reaches the writer.
   function selectFields(source){
     if(source?.fields===undefined)return source
@@ -48,7 +81,7 @@ export function processData(api,input){
     const types=Array.isArray(input)||input.types===undefined?{}:input.types
     if(!record(types)||Object.keys(types).some(k=>!keys.includes(k)))throw TypeError('Unknown column in types')
     const modes=Uint8Array.from(keys,k=>{
-      const mode=Object.hasOwn(types,k)?['auto','text','integer','decimal'].indexOf(types[k]):0
+      const mode=Object.hasOwn(types,k)?['auto','text','integer','decimal','date','boolean'].indexOf(types[k]):0
       if(mode<0)throw TypeError('Unknown type for '+k)
       return mode
     })
@@ -58,6 +91,15 @@ export function processData(api,input){
       return keys.map((k,j)=>{
         let text
         try{text=cell(row[k],i+1)}catch{throw TypeError('Invalid value in row '+(i+1)+', column '+k)}
+        if(modes[j]>=4){
+          if(row[k]===null)return ''
+          if(modes[j]===5&&typeof row[k]==='boolean')return row[k]?'1':'0'
+          if(modes[j]===4&&/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(text)&&text>='1900-01-01'){
+            const epoch=Date.parse(text+'T00:00:00Z')
+            if(Number.isFinite(epoch)&&new Date(epoch).toISOString().slice(0,10)===text)return text
+          }
+          throw TypeError('Invalid '+types[k]+' in row '+(i+1)+', column '+k)
+        }
         if(modes[j]>=2&&row[k]!==null&&
            (text.length>15||!/^-?(0|[1-9]\d*)(\.\d+)?$/.test(text)||(modes[j]===2&&text.includes('.'))))
           throw TypeError('Invalid '+types[k]+' in row '+(i+1)+', column '+k)
