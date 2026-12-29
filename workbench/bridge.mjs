@@ -1,4 +1,9 @@
 export function processData(api,input){
+  if(input?.pivot!==undefined){
+    if(['sheets','sections','partition','panels','fields','groupBy'].some(key=>Object.hasOwn(input,key)))
+      throw TypeError('Supply one pivot or one layout mode')
+    input={groups:api.pivot(input.groups,input.pivot),types:{Group:'text'}}
+  }
   // Opt-in grouped report. Preserve exact integer totals and group order.
   if(input?.groupBy!==undefined){
     const {groupBy,sum,groups,fields}=input
